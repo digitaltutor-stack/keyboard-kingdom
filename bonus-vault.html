@@ -51,16 +51,46 @@ h2{margin:0;font-size:clamp(25px,3.5vw,43px);letter-spacing:-.06em}
 .key-icon{font-weight:900;color:#d7f9ff}
 .done{color:#bdffe5;font-weight:900}
 .guide{border:1px solid #8667a6;border-radius:17px;background:#37264e;padding:11px}
-.guide h2{font-size:21px;color:#ffdfa1}
+.guide h2{font-size:18px;color:#ffdfa1;margin:11px 0 0}
 .legend{list-style:none;padding:0;margin:9px 0 0;display:grid;gap:5px}
 .legend li{display:grid;grid-template-columns:minmax(62px,auto) 1fr;align-items:center;gap:7px;border-radius:10px;background:#45325d;padding:6px;color:#fff1d7;font-size:17px;font-weight:750;word-break:keep-all}
 .legend .found{background:#295956}
 kbd{background:#fff0c5;color:#392345;border-radius:5px;padding:4px 5px;font-size:15px;font-weight:800;font-family:inherit;white-space:nowrap;box-shadow:0 2px #ae88a0;text-align:center}
 .traps{display:grid;gap:5px;margin:11px 0 0;font-size:17px;font-weight:750;word-break:keep-all}
 .traps p{margin:0;border-radius:8px;padding:5px;background:#282140}
-.message{margin:9px 0 0;min-height:61px;padding:8px 9px;border-radius:11px;background:#302248;font-size:19px;font-weight:800;color:#fff6d7;word-break:keep-all}
-.message.reward{background:#574024;color:#fff2af}
-.message.penalty{background:#62384f;color:#fff2db}
+.message {
+  --signal: #86ffe1;
+  --signal-bg: #0b252a;
+  --signal-glow: #60f5d451;
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 2px solid var(--signal);
+  border-radius: 14px;
+  background: var(--signal-bg);
+  box-shadow: 0 0 15px var(--signal-glow), inset 0 0 12px var(--signal-glow);
+  color: #fcfffa;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.message.reward { --signal: #ffe27b; --signal-bg: #422b15; --signal-glow: #ffc9656b; }
+.message.penalty { --signal: #ffc4a4; --signal-bg: #442238; --signal-glow: #ff905955; }
+.message-label { font-size: 14px; font-weight: 900; color: var(--signal); }
+.message-title { font-size: clamp(23px, 2vw, 31px); line-height: 1.13; letter-spacing: -.05em; }
+.message-detail { font-size: 16px; font-weight: 750; line-height: 1.35; }
+.message kbd {
+  max-width: 100%;
+  font-size: clamp(21px, 2.3vw, 31px);
+  line-height: 1.13;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--signal);
+  color: #182133;
+  box-shadow: 0 3px #15162c, 0 0 10px var(--signal-glow);
+}
+.message kbd[hidden] { display: none; }
 .blast{color:#ffb373}
 .spark{position:absolute;inset:12% 0 auto;pointer-events:none;z-index:4;text-align:center;color:#fff0a8;font-size:clamp(23px,4vw,46px);font-weight:900;animation:spark-up .65s ease-out both;text-shadow:0 0 12px #ffcb5c}
 @keyframes spark-up{0%{opacity:0;transform:translateY(9px) scale(.55)}26%{opacity:1;transform:translateY(-4px) scale(1.08)}100%{opacity:0;transform:translateY(-35px) scale(1)}}
@@ -74,6 +104,16 @@ kbd{background:#fff0c5;color:#392345;border-radius:5px;padding:4px 5px;font-size
 .panel .result-best{color:#c4ffeb}
 .panel .result-penalties{font-size:16px;color:#f0cbe4}
 @media(min-width:801px){.board{width:min(100%,max(470px,calc((100svh - 226px) * 1.8)));justify-self:center}}
+@media(min-width:801px) and (max-height:700px){
+ .shell{padding-block:8px}
+ .top{margin-bottom:8px}
+ .guide{padding:8px}
+ .guide h2{margin-top:7px}
+ .legend{margin-top:5px;gap:4px}
+ .legend li,.traps p{padding-block:4px;font-size:15px}
+ .legend kbd{padding-block:3px;font-size:13px}
+ .traps{margin-top:6px;gap:4px}
+}
 @media(max-width:800px){
  .shell{padding:15px}.playfield{grid-template-columns:minmax(0,1fr);gap:10px}
  .legend{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -102,7 +142,13 @@ kbd{background:#fff0c5;color:#392345;border-radius:5px;padding:4px 5px;font-size
       <div class="playfield">
         <div class="board" id="board" tabindex="0" role="region" aria-label="보물 지도. 방향키로 로봇을 움직여요." aria-describedby="message"></div>
         <aside class="guide" aria-label="사용할 키와 함정">
-          <h2>보물 찾는 법</h2>
+          <div id="message" class="message" role="status" aria-live="polite" aria-atomic="true">
+            <span class="message-label">지금 할 일</span>
+            <strong id="message-title" class="message-title"></strong>
+            <kbd id="message-key" hidden></kbd>
+            <span id="message-detail" class="message-detail"></span>
+          </div>
+          <h2>사용할 키</h2>
           <ul class="legend">
             <li><kbd>← ↑ ↓ →</kbd>로봇 이동</li>
             <li data-lock="A"><kbd>Space</kbd><span>붙은 상자 떼기</span></li>
@@ -113,7 +159,6 @@ kbd{background:#fff0c5;color:#392345;border-radius:5px;padding:4px 5px;font-size
             <p>💣 폭탄 <strong id="bomb-rule"></strong></p>
             <p>🧊 얼음 <strong id="ice-rule"></strong></p>
           </div>
-          <p id="message" class="message" role="status" aria-live="polite"></p>
         </aside>
       </div>
     </div>
@@ -149,10 +194,11 @@ const map = [
   "..Bg..*.."
 ];
 const hints = {
-  A: "붙은 상자예요. Space를 눌러 두 상자를 떼어요!",
-  J: "내려가는 발판이에요. Enter를 눌러 아래층 보물을 찾아요!",
-  B: "숫자 봉인이에요. Backspace를 눌러 숫자를 하나씩 지워요."
+  A: {title:"상자를 떼어요!", key:"Space", detail:"붙은 상자 사이에서 보석을 찾아요."},
+  J: {title:"아래층으로 가요!", key:"Enter", detail:"발판에서 내려가 파란 보석을 얻어요."},
+  B: {title:"숫자를 지워요!", key:"Backspace", detail:"숫자를 하나씩 지우면 봉인이 풀려요."}
 };
+const arrowKeys = "↑ ↓ ← →";
 const bombSeconds = 8;
 const iceSeconds = 2;
 const cellId = (y,x) => y + "," + x;
@@ -189,9 +235,23 @@ function sound(notes) {
   } catch {}
 }
 
-function message(text, kind = "") {
-  byId("message").textContent = text;
+function message({title, detail = "", key = "", kind = ""}) {
   byId("message").className = "message" + (kind ? " " + kind : "");
+  byId("message-key").hidden = !key;
+  byId("message-detail").hidden = !detail;
+  for (const [id, text] of [["message-title",title],["message-key",key],["message-detail",detail]]) {
+    const element = byId(id);
+    if (element.textContent !== text) element.textContent = text;
+  }
+}
+
+function exitHint(reward = "") {
+  message({
+    title:"출구가 열렸어요!",
+    key:arrowKeys,
+    detail:(reward ? reward + " 획득! " : "") + "오른쪽 위 문으로 가요.",
+    kind:"reward"
+  });
 }
 
 function piece(type, id) {
@@ -250,7 +310,7 @@ function start() {
   ending.hidden = true;
   game.inert = false;
   render();
-  message("방향키로 움직여 보물 " + treasureGoal + "개를 찾아요!");
+  message({title:"보물을 찾아요!", key:arrowKeys, detail:"보물 " + treasureGoal + "개를 모아 출구로 가요."});
   board.focus({preventScroll:true});
   sound([523,659]);
 }
@@ -284,11 +344,11 @@ function move(code) {
   const y = row + dy, x = col + dx, tile = map[y]?.[x];
   if (!tile || tile === "#") return;
   if (tile === "C" && !found.has("J")) {
-    message("아래층의 보물이에요. Enter 발판을 찾아요!");
+    message({title:"위쪽 발판을 찾아요!", key:"Enter", detail:"발판 위에서 Enter를 눌러요."});
     return;
   }
   if (tile === "X" && found.size < treasureGoal) {
-    message("보물 " + (treasureGoal - found.size) + "개를 더 모으면 출구가 열려요!");
+    message({title:"출구가 잠겨 있어요", key:arrowKeys, detail:"보물 " + (treasureGoal - found.size) + "개를 더 모아요."});
     return;
   }
   const id = cellId(y,x);
@@ -296,7 +356,7 @@ function move(code) {
     spentTraps.add(id);
     bombHits++;
     render("blast",id);
-    message("펑! 한 칸 뒤로 밀렸어요. 기록에 +" + bombSeconds + "초!", "penalty");
+    message({title:"펑! 폭탄을 밟았어요", detail:"한 칸 밀렸어요. 기록에 +" + bombSeconds + "초!", kind:"penalty"});
     sound([196,131]);
     return;
   }
@@ -308,24 +368,25 @@ function move(code) {
     freezeTimer = setTimeout(() => {
       freezeTimer = null;
       render();
-      message("얼음이 녹았어요! 다시 움직여요.");
+      message({title:"얼음이 녹았어요!", key:arrowKeys, detail:"다시 움직여요."});
     }, iceSeconds * 1000);
     render();
-    message("꽁꽁! " + iceSeconds + "초 동안 얼었어요.", "penalty");
+    message({title:"꽁꽁 얼었어요!", detail:iceSeconds + "초 동안 움직임이 멈춰요.", kind:"penalty"});
     sound([523,392]);
     return;
   }
   if (tile === "g" && !found.has(id)) { collect(id,"금화","pop"); return; }
   render();
   if (hints[tile] && !found.has(tile)) message(hints[tile]);
-  else if (found.size === treasureGoal) message("보물을 다 모았어요! 출구로!", "reward");
-  else message("방향키로 다음 보물을 찾아요!");
+  else if (found.size === treasureGoal) exitHint();
+  else message({title:"다음 보물을 찾아요", key:arrowKeys, detail:"보물 " + (treasureGoal - found.size) + "개가 남았어요."});
 }
 
 function collect(lock, label, effect) {
   found.add(lock);
   render(effect);
-  message(label + " 획득! " + (found.size === treasureGoal ? "출구가 열렸어요!" : "보물 " + (treasureGoal - found.size) + "개 더!"), "reward");
+  if (found.size === treasureGoal) exitHint(label);
+  else message({title:label + " 획득!", key:arrowKeys, detail:"보물 " + (treasureGoal - found.size) + "개 더 모아요.", kind:"reward"});
   sound(found.size === treasureGoal ? [659,784,1047,1319] : [784,1047,1319]);
 }
 
@@ -345,7 +406,7 @@ board.addEventListener("keydown", event => {
   } else if (tile === "B" && code === "Backspace" && digits) {
     digits = digits.slice(0,-1);
     if (!digits) collect("B","분홍 보석","pop");
-    else { render("pop"); message("숫자 하나 더 지워요!"); sound([610]); }
+    else { render("pop"); message({title:"숫자 하나 더 지워요!", key:"Backspace"}); sound([610]); }
   } else if (hints[tile] && !found.has(tile)) message(hints[tile]);
 });
 
@@ -360,6 +421,7 @@ byId("audio").addEventListener("click", () => {
 });
 render();
 game.inert = true;
+message({title:"보물을 찾아요!", key:arrowKeys, detail:"방향키로 로봇을 움직여요."});
 byId("start-goal").textContent = "보물 " + treasureGoal + "개를 모아 탈출하면 내 기록을 볼 수 있어요.";
 byId("bomb-rule").textContent = "기록에 +" + bombSeconds + "초";
 byId("ice-rule").textContent = iceSeconds + "초 동안 멈춤";
